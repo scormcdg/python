@@ -126,7 +126,9 @@
     if (figureCache[ex.id]) { paint(figureCache[ex.id]); return; }
     figure.draw({ path: [] });
     exclusive(function () {
-      return PyEngine.run(ex.solutions[0]).then(function () {
+      // un exercice avec input() : la figure est dessinée avec les réponses de « inputs »
+      // (sinon la solution attendrait une réponse dans la console)
+      return PyEngine.run(ex.solutions[0], null, ex.inputs ? { inputs: ex.inputs } : undefined).then(function () {
         figureCache[ex.id] = TurtleRec.snapshot();
         paint(figureCache[ex.id]);
       });
