@@ -594,11 +594,14 @@
     });
   }
   function boutonEnvoyer(reglages) {
+    // Paquet sans exercice noté (bac à sable) : on envoie le code de chaque exercice, sans vérification
+    var libre = !graded.length;
+    var aEnvoyer = libre ? SERIE.exercices : graded;
     var b = document.createElement("button");
     b.type = "button";
     b.id = "btn-envoyer";
     b.className = "bouton secondaire";
-    b.textContent = "Envoyer mes résultats";
+    b.textContent = libre ? "Envoyer mon programme" : "Envoyer mes résultats";
     var msg = document.createElement("span");
     msg.className = "envoi-message";
     msg.setAttribute("role", "status");
@@ -629,10 +632,11 @@
         var suite = reglages.cle
           ? chiffrer(reglages.cle, login, nom).then(function (c) { envoi.eleve_chiffre = c; })
           : pseudonyme(reglages.sel, login).then(function (p) { envoi.eleve = p; });
-        graded.forEach(function (ex, i) {
+        aEnvoyer.forEach(function (ex, i) {
           suite = suite.then(function () {
-            dire("Vérification des exercices… (" + (i + 1) + " sur " + graded.length + ")");
             var code = state.code[ex.id] != null ? state.code[ex.id] : ex.code;
+            if (libre) { envoi.exercices.push({ id: ex.id, titre: ex.titre, code: code, tests: [] }); return; }
+            dire("Vérification des exercices… (" + (i + 1) + " sur " + graded.length + ")");
             return Checker.checkExercise(ex, code).then(function (r) {
               var parId = {};
               (r.results || []).forEach(function (x) { parId[x.id] = x.ok; });
@@ -650,7 +654,7 @@
           });
         }).then(function () {
           var t = new Date();
-          dire("Résultats envoyés à " + t.getHours() + "h" + (t.getMinutes() < 10 ? "0" : "") + t.getMinutes() + " ✓", true);
+          dire((libre ? "Programme envoyé à " : "Résultats envoyés à ") + t.getHours() + "h" + (t.getMinutes() < 10 ? "0" : "") + t.getMinutes() + " ✓", true);
         }, function (e) {
           console.error(e);
           dire("L'envoi n'a pas marché (" + (e && e.message || e) + "). Vérifiez la connexion et réessayez.", false);
@@ -803,7 +807,7 @@
 
     if (SERIE.fichiers) boutonsFichiers();
     var reglages = window.SERIE_REGLAGES || {};
-    if (reglages.neon && graded.length) boutonEnvoyer(reglages);
+    if (reglages.neon) boutonEnvoyer(reglages);
     if (SERIE.exercices.length === 1) $("onglets").hidden = true;
 
     updateResult();
