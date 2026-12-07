@@ -27,6 +27,9 @@
     obstacle_devant: "obstacle_devant() : donne True s'il y a une caisse devant Robi, sinon False"
   };
 
+  // Extension facultative d'un paquet (par exemple un QCM dans une évaluation) : window.SERIE_EXTENSION
+  // avec init(api), onglets(nav), niveau() et avantEnvoi(envoi) (peut renvoyer une promesse).
+  var EXT = window.SERIE_EXTENSION || {};
   var state = null, current = null, docs = {}, editor = null, dessin = null;
   var mondeAffiche = null, busy = false, dirty = false, saveTimer = null, errorLine = null;
 
@@ -68,6 +71,7 @@
       b.addEventListener("click", function () { if (!busy) show(l.id); });
       nav.appendChild(b);
     });
+    if (EXT.onglets) EXT.onglets(nav);
   }
 
   /* ---------------- Affichage d'un niveau ---------------- */
@@ -82,6 +86,7 @@
   function show(id) {
     current = NIVEAUX.find(function (l) { return l.id === id; }) || NIVEAUX[0];
     state.courant = current.id;
+    if (EXT.niveau) EXT.niveau();
     var num = NIVEAUX.indexOf(current) + 1;
     buildTabs();
     $("titre-niveau").textContent = "Niveau " + num + " – " + current.titre;
@@ -493,6 +498,8 @@
           });
         });
         return suite.then(function () {
+          return EXT.avantEnvoi ? EXT.avantEnvoi(envoi) : null;
+        }).then(function () {
           dire("Envoi…");
           return import("https://esm.sh/@neondatabase/serverless@1").then(function (m) {
             return m.neon(reglages.neon).query("INSERT INTO " + table + " (data) VALUES ($1::jsonb)", [JSON.stringify(envoi)]);
@@ -555,6 +562,10 @@
     boutonScene();
     var reglages = window.SERIE_REGLAGES || {};
     if (reglages.neon) boutonEnvoyer(reglages);
+    if (EXT.init) EXT.init({
+      state: state, sauver: saveSoon, occupe: function () { return busy; },
+      espace: document.querySelector("main.espace"), onglets: $("onglets"), fenetre: fenetre
+    });
 
     setInterval(function () { if (dirty) { saveNow(); Scorm.commit(); dirty = false; } }, 30000);
     var closed = false;
