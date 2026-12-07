@@ -4,7 +4,7 @@
  * Version légère : ce paquet ne contient pas de copie des fichiers communs,
  * ils sont toujours chargés depuis GitHub (Skulpt : script/v1/, Pyodide : script/pyodide/v1/).
  * Les fichiers sont chargés un par un, dans l'ordre, puis le fichier d'exercices
- * (toujours celui du paquet) et enfin l'application.
+ * (toujours celui du paquet), le QCM s'il y en a un (window.QCM), et enfin l'application.
  */
 (function () {
   "use strict";
@@ -28,6 +28,7 @@
     "js/scorm.js"
   ]);
   var APP = "js/jeu-app.js";
+  var QCM = "js/jeu-qcm.js";
   var DELAI = 10000;
 
   var remote = (window.COMMUN || "").replace(/\/?$/, "/");
@@ -75,6 +76,10 @@
     });
   }
 
+  function app() {
+    load(prefix + APP, function () {}, function () { fail(prefix + APP); });
+  }
+
   function then() {
     load(window.EXERCICES, function () {
       // le titre et l'identifiant de serie.js remplacent ceux du fichier des niveaux
@@ -82,7 +87,9 @@
         if (R.titre) window.SERIE.titre = R.titre;
         if (R.id) window.SERIE.id = R.id;
       }
-      load(prefix + APP, function () {}, function () { fail(prefix + APP); });
+      // QCM facultatif (window.QCM dans le fichier d'exercices) : un onglet de plus, envoyé avec les niveaux
+      if (window.QCM) load(prefix + QCM, app, function () { fail(prefix + QCM); });
+      else app();
     }, function () { fail(window.EXERCICES); });
   }
 
